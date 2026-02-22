@@ -53,7 +53,11 @@ export class DatabaseStorage implements IStorage {
 
     for (const mod of examData.modules) {
       await db.insert(modules).values({
-        ...mod,
+        name: mod.name,
+        content: mod.content,
+        weightage: mod.weightage,
+        fileUrl: mod.fileUrl,
+        fileName: mod.fileName,
         examId: exam.id,
       });
     }

@@ -18,6 +18,8 @@ export const modules = pgTable("modules", {
   name: text("name").notNull(),
   content: text("content").notNull(),
   weightage: integer("weightage").notNull(),
+  fileUrl: text("file_url"),
+  fileName: text("file_name"),
 });
 
 export const generatedPapers = pgTable("generated_papers", {

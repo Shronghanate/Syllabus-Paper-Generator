@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Layout } from "@/components/layout";
 import { useCreateExam } from "@/hooks/use-exams";
 import { useLocation } from "wouter";
-import { Trash2, Plus, AlertCircle, Calculator } from "lucide-react";
+import { Trash2, Plus, AlertCircle, Calculator, FileUp, FileText } from "lucide-react";
 
 // Client-side schema that exactly matches the shape the backend expects
 const createExamFormSchema = z.object({
@@ -18,6 +18,7 @@ const createExamFormSchema = z.object({
       name: z.string().min(2, "Module name required"),
       content: z.string().min(10, "Syllabus content required"),
       weightage: z.coerce.number().min(1, "Weightage must be > 0").max(100),
+      fileName: z.string().optional(),
     })
   ).min(1, "At least one module is required")
 }).superRefine((data, ctx) => {
@@ -48,7 +49,7 @@ export default function CreateExam() {
   const [, navigate] = useLocation();
   const createMutation = useCreateExam();
 
-  const { register, control, handleSubmit, watch, formState: { errors } } = useForm<FormValues>({
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue } = useForm<FormValues>({
     resolver: zodResolver(createExamFormSchema),
     defaultValues: {
       title: "",
@@ -56,7 +57,7 @@ export default function CreateExam() {
       mcqPercentage: 20,
       shortPercentage: 40,
       longPercentage: 40,
-      modules: [{ name: "", content: "", weightage: 100 }]
+      modules: [{ name: "", content: "", weightage: 100, fileName: "" }]
     },
     mode: "onChange"
   });
@@ -78,6 +79,12 @@ export default function CreateExam() {
   const sPer = Number(watch("shortPercentage")) || 0;
   const lPer = Number(watch("longPercentage")) || 0;
   const currentQSum = mPer + sPer + lPer;
+
+  const handleFileUpload = async (index: number, file: File) => {
+    const text = await file.text();
+    setValue(`modules.${index}.content`, text);
+    setValue(`modules.${index}.fileName`, file.name);
+  };
 
   return (
     <Layout>
@@ -206,7 +213,28 @@ export default function CreateExam() {
                       {errors.modules?.[index]?.weightage && <p className="text-xs text-destructive">{errors.modules[index]?.weightage?.message}</p>}
                     </div>
                     <div className="space-y-2 md:col-span-4">
-                      <label className="text-sm font-medium text-muted-foreground">Syllabus Content (Topics covered)</label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-sm font-medium text-muted-foreground">Syllabus Content (Topics covered)</label>
+                        <div className="flex items-center gap-2">
+                          {watchModules[index]?.fileName && (
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded flex items-center gap-1">
+                              <FileText className="w-3 h-3" /> {watchModules[index].fileName}
+                            </span>
+                          )}
+                          <label className="cursor-pointer bg-secondary hover:bg-secondary/80 text-secondary-foreground text-xs px-2 py-1 rounded flex items-center gap-1 transition-colors">
+                            <FileUp className="w-3 h-3" /> Upload File
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept=".txt,.md,.json"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleFileUpload(index, file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
                       <textarea 
                         {...register(`modules.${index}.content`)} 
                         rows={3}
